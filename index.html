@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Electron Configuration & Isotope Workbench</title>
+<meta name="claude:search" content="A general chemistry practice tool for describing an isotope of an atom or ion: protons, neutrons and mass number, electron count, electron configuration, orbital box diagram, and diamagnetic or paramagnetic. Has Overview, Coaching and Testing tabs with textbook-style colored orbital boxes and arrows. Also called an electron configuration lab or orbital diagram tool.">
+
 <style>
   :root{
     --ink:#1f2933; --muted:#5f6b7a; --line:#d6dde5; --bg:#f7f9fb; --card:#fff;
@@ -97,6 +99,37 @@
   .mark-ok{color:var(--ok);font-weight:600} .mark-bad{color:var(--bad);font-weight:600}
   .cfg{font-family:Georgia,serif}
   .nameline{font-size:1.05rem;margin:6px 0 14px}
+  /* overview */
+  .ov .card h2{font-size:1.2rem;margin:0 0 8px;color:var(--accent)}
+  .ov .card h3{font-size:1.02rem;margin:14px 0 6px}
+  .ov p{margin:6px 0}
+  .ov ul,.ov ol{margin:6px 0 6px 22px;padding:0}
+  .ov li{margin:3px 0}
+  .ov .lead{font-size:1.05rem}
+  .ov .scrollx{overflow-x:auto}
+  .ov table.ref{border-collapse:collapse;font-size:.95rem;margin:8px 0}
+  .ov table.ref th,.ov table.ref td{border:1px solid var(--line);padding:6px 10px;text-align:center}
+  .ov table.ref th{background:#f1f4f8}
+  .ov .tip{background:var(--notebg);border-left:4px solid #e0a800;border-radius:6px;padding:8px 12px;margin:10px 0}
+  .ov .eq{font-family:Georgia,"Times New Roman",serif;font-size:1.15rem;background:#eef3f9;border-radius:6px;padding:2px 8px;white-space:nowrap}
+  .ov .cfg{font-size:1.15rem}
+  .ov .nucbox{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:center;margin:8px 0}
+  .ov .bignuc{font-size:3.4rem;font-family:Georgia,"Times New Roman",serif;line-height:1}
+  .ov .figrow{display:flex;flex-wrap:wrap;gap:14px;margin:8px 0}
+  .ov .fig{flex:1 1 170px;max-width:230px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;text-align:center;background:#fbfcfe}
+  .ov .fig .diagram{justify-content:center;min-height:0;padding:4px}
+  .ov .fig .cap{font-size:.9rem;max-width:220px;margin:4px auto 0}
+  .ov .fig .verdict{font-weight:600}
+  .ov .ok{color:var(--ok)} .ov .bad{color:var(--bad)}
+  .ov .wx{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
+  .ov .wx:first-of-type{border-top:none;padding-top:0}
+  .ov .wx h3{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .ov .wx h3 .bignuc{font-size:2.2rem}
+  .ov .wx ol>li{margin:6px 0}
+  .ov .wx .diagram{padding:4px 0}
+  .ov a.go{color:var(--accent);font-weight:600;cursor:pointer;text-decoration:underline}
+  .ov .order{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center}
+  .ov .order svg{max-width:300px;width:100%;height:auto}
   .print-only{display:none}
   @media print{
     header,.bar,.no-print,#ptable{display:none !important}
@@ -112,6 +145,7 @@
 <header>
   <h1>Electron Configuration &amp; Isotope Workbench</h1>
   <div class="tabs">
+    <button id="tabOverview">Overview</button>
     <button id="tabCoach" class="active">Coaching</button>
     <button id="tabTest">Testing</button>
   </div>
@@ -457,7 +491,15 @@ function wireDiagram(el,diag,onChange){
 })();
 
 // ---------- tabs ----------
-function setMode(m){ st.mode=m; try{localStorage.setItem('ecl-mode',m);}catch(e){} $('#tabCoach').classList.toggle('active',m==='coach'); $('#tabTest').classList.toggle('active',m==='test'); render(); }
+if(location.hash==='#overview') st.mode='overview';
+function setMode(m){
+  st.mode=m;
+  // Only Coaching/Testing are remembered, so the tool never reopens on Overview.
+  if(m!=='overview'){ try{localStorage.setItem('ecl-mode',m);}catch(e){} }
+  try{ history.replaceState(null,'',m==='overview'?'#overview':location.pathname+location.search); }catch(e){}
+  render(); window.scrollTo(0,0);
+}
+$('#tabOverview').onclick=()=>setMode('overview');
 $('#tabCoach').onclick=()=>setMode('coach');
 $('#tabTest').onclick=()=>setMode('test');
 
@@ -591,6 +633,227 @@ function renderCoach(){
   });
 }
 
+// ================= OVERVIEW =================
+function fillOrderSVG(){
+  const cells=[[1,0],[2,0],[2,1],[3,0],[3,1],[3,2],[4,0],[4,1],[4,2],[5,0],[5,1]];
+  const X=l=>50+l*80, Y=n=>30+(n-1)*48, L='spd';
+  let lines='';
+  for(let c=1;c<=6;c++){
+    const grp=cells.filter(([n,l])=>n+l===c).sort((a,b)=>b[1]-a[1]);
+    const a=grp[0], z=grp[grp.length-1];
+    lines+=`<line x1="${X(a[1])+30}" y1="${Y(a[0])-18}" x2="${X(z[1])-30}" y2="${Y(z[0])+18}" marker-end="url(#ah)"/>`;
+  }
+  const labels=cells.map(([n,l])=>`<text x="${X(l)}" y="${Y(n)+7}">${n}<tspan font-style="italic">${L[l]}</tspan></text>`).join('');
+  return `<svg viewBox="0 0 280 250" role="img" aria-label="Diagonal chart of the filling order: 1s, 2s, 2p, 3s, 3p, 4s, 3d, 4p, 5s, 4d, 5p">
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#1f6fb2"/></marker></defs>
+    <g stroke="#1f6fb2" stroke-width="2" stroke-opacity=".6">${lines}</g>
+    <g font-family="Georgia,'Times New Roman',serif" font-size="21" text-anchor="middle" fill="#1f2933" stroke="#fff" stroke-width="6" paint-order="stroke">${labels}</g>
+  </svg>`;
+}
+function renderOverview(){
+  const cl=mk('Cl',-1,'main');
+  const ox=mk('O',0,'atom'), fe=mk('Fe',2,'tm'), s2=mk('S',-2,'main');
+  const D=sp=>{ const subs=displaySubs(sp); return diagramHTML(keyDiagram(sp,subs),subs,{core:coreFor(sp)}); };
+  const P=(boxes)=>diagramHTML({'2p':boxes},['2p']);
+  const fig=(boxes,ok,cap)=>`<div class="fig">${P(boxes)}<div class="cap"><span class="verdict ${ok?'ok':'bad'}">${ok?'✓ Correct':'✗ Wrong'}</span><br>${cap}</div></div>`;
+  const C=(core,pairs)=>`<span class="cfg">${configHTML(core,pairs.map(([sub,n])=>({sub,n})))}</span>`;
+  app.innerHTML=`<div class="ov">
+  <div class="card">
+    <h2>What this tool is for</h2>
+    <p class="lead">Every atom and ion has two parts you can describe with numbers: a tiny <b>nucleus</b> (protons and neutrons) and the <b>electrons</b> around it. This tool takes one specific isotope of an atom or ion and walks you through describing both parts, in five steps:</p>
+    <ol>
+      <li><b>The nucleus:</b> find the protons (Z), neutrons (N) and mass number (A), and identify the element.</li>
+      <li><b>How many electrons?</b></li>
+      <li><b>The electron configuration</b>, such as ${C(null,[['1s',2],['2s',2],['2p',4]])}.</li>
+      <li><b>The orbital diagram:</b> boxes and arrows that show where each electron goes.</li>
+      <li><b>Magnetism:</b> diamagnetic or paramagnetic, and how many unpaired electrons.</li>
+    </ol>
+    <p>This page explains the ideas and the process I want you to use. When you are ready, go to <a class="go" data-goto="coach">Coaching</a> to practice.</p>
+  </div>
+
+  <div class="card">
+    <h2>1. The nucleus: Z, N and A</h2>
+    <div class="scrollx"><table class="ref">
+      <tr><th>Particle</th><th>Where</th><th>Charge</th><th>Mass (approx.)</th></tr>
+      <tr><td>proton</td><td>nucleus</td><td>+1</td><td>1 u</td></tr>
+      <tr><td>neutron</td><td>nucleus</td><td>0</td><td>1 u</td></tr>
+      <tr><td>electron</td><td>around the nucleus</td><td>−1</td><td>about 1/1836 u</td></tr>
+    </table></div>
+    <ul>
+      <li><b>Atomic number, Z</b> = number of protons. Z decides which element it is: every carbon atom has 6 protons, every iron atom has 26. Z is the whole number shown on the periodic table.</li>
+      <li><b>Neutron number, N</b> = number of neutrons.</li>
+      <li><b>Mass number, A</b> = protons + neutrons. It is a count, so it is always a whole number.</li>
+    </ul>
+    <p style="text-align:center;margin:10px 0"><span class="eq">A = Z + N</span> &nbsp; <span class="eq">N = A − Z</span> &nbsp; <span class="eq">Z = A − N</span></p>
+    <h3>Reading a nuclide symbol</h3>
+    <div class="nucbox">
+      <span class="bignuc">${nuclideHTML(cl,{A:37,Z:17},true)}</span>
+      <ul style="margin:0 0 0 18px">
+        <li><b>Upper left, 37:</b> mass number A</li>
+        <li><b>Lower left, 17:</b> atomic number Z (protons)</li>
+        <li><b>Cl:</b> the element symbol, which goes with Z = 17</li>
+        <li><b>Upper right, −:</b> the charge, if it is an ion</li>
+      </ul>
+    </div>
+    <p>So this chloride ion has 17 protons and 37 − 17 = 20 neutrons. You will also see it written as chlorine-37.</p>
+    <h3>Isotopes</h3>
+    <p>Atoms of the same element always have the same Z but can have different numbers of neutrons. These are <b>isotopes</b>. Chlorine-35 (17 p, 18 n) and chlorine-37 (17 p, 20 n) are both chlorine. Isotopes of an element have the same electrons and the same chemistry; only the nucleus differs. This tool uses only isotopes found in nature.</p>
+    <div class="tip"><b>The mass number is not the atomic mass.</b> The periodic table's 35.45 for chlorine is an average over its isotopes. A mass number such as 35 or 37 is a count of particles and is always a whole number.</div>
+    <p>In the tool you are given two of the values and find the rest. Sometimes the symbol is hidden and shown as X: find Z first, then look up which element has that atomic number.</p>
+  </div>
+
+  <div class="card">
+    <h2>2. Counting electrons</h2>
+    <p>A neutral atom has as many electrons as protons: <b>Z electrons</b>. An ion's charge tells you how many electrons it has lost or gained.</p>
+    <ul>
+      <li>A <b>positive</b> ion (cation) has <b>lost</b> electrons: Fe<sup>2+</sup> has 26 − 2 = 24.</li>
+      <li>A <b>negative</b> ion (anion) has <b>gained</b> electrons: O<sup>2−</sup> has 8 + 2 = 10.</li>
+    </ul>
+    <p style="text-align:center"><span class="eq">electrons = Z − charge</span></p>
+    <p>The charge never changes the nucleus. Fe<sup>2+</sup> still has 26 protons.</p>
+  </div>
+
+  <div class="card">
+    <h2>3. Shells, subshells and orbitals</h2>
+    <p>Electrons are arranged in <b>shells</b> numbered n = 1, 2, 3, …. Each shell is split into <b>subshells</b> (s, p, d), and each subshell is made of <b>orbitals</b>, drawn as boxes. <b>An orbital holds at most two electrons.</b></p>
+    <div class="scrollx"><table class="ref">
+      <tr><th>Subshell</th><th>Orbitals (boxes)</th><th>Holds at most</th><th>First appears in</th><th>Example</th></tr>
+      <tr><td>s</td><td>1</td><td>2 electrons</td><td>n = 1</td><td>${diagramHTML({'1s':emptyBoxes('1s')},['1s'],{small:true})}</td></tr>
+      <tr><td>p</td><td>3</td><td>6 electrons</td><td>n = 2</td><td>${diagramHTML({'2p':emptyBoxes('2p')},['2p'],{small:true})}</td></tr>
+      <tr><td>d</td><td>5</td><td>10 electrons</td><td>n = 3</td><td>${diagramHTML({'3d':emptyBoxes('3d')},['3d'],{small:true})}</td></tr>
+    </table></div>
+    <p>So shell 1 has only 1s; shell 2 has 2s and 2p; shell 3 has 3s, 3p and 3d. There is no 1p or 2d. (Shell 4 also has f orbitals, but this tool doesn't use them.)</p>
+  </div>
+
+  <div class="card">
+    <h2>4. The three rules for placing electrons</h2>
+    <h3>Aufbau principle: fill the lowest-energy subshell first</h3>
+    <div class="order">
+      ${fillOrderSVG()}
+      <div style="flex:1 1 260px">
+        <p>Follow the arrows from the top. The filling order is</p>
+        <p class="cfg">1<i>s</i> → 2<i>s</i> → 2<i>p</i> → 3<i>s</i> → 3<i>p</i> → 4<i>s</i> → 3<i>d</i> → 4<i>p</i> → 5<i>s</i> → 4<i>d</i> → 5<i>p</i></p>
+        <p>Notice that <b>4s fills before 3d</b>, and 5s before 4d. The periodic table shows the same order: read across each row, and the s block, d block and p block tell you which subshell is filling.</p>
+      </div>
+    </div>
+    <h3>Pauli principle: two electrons in one orbital must have opposite spins</h3>
+    <p>Draw them as one up arrow and one down arrow (↑↓). An orbital can never hold two arrows pointing the same way, or more than two electrons. That is why an s subshell holds 2 electrons, p holds 6 and d holds 10.</p>
+    <h3>Hund's rule: spread out before you pair up</h3>
+    <p>Within a subshell, put <b>one electron in each orbital first</b>, all with the same spin. Only then start pairing. Here are four ways to put three electrons into 2p, as in nitrogen:</p>
+    <div class="figrow">
+      ${fig([[1,0],[1,0],[1,0]],true,'One electron in each orbital, all the same spin.')}
+      ${fig([[1,-1],[1,0],[0,0]],false,'Hund’s rule: paired while an orbital is still empty.')}
+      ${fig([[1,1],[1,0],[0,0]],false,'Pauli principle: two electrons with the same spin in one orbital.')}
+      ${fig([[1,0],[-1,0],[1,0]],false,'Hund’s rule: unpaired electrons should all point the same way.')}
+    </div>
+    <p class="hintline">All spin up or all spin down are both fine. The tool accepts either.</p>
+  </div>
+
+  <div class="card">
+    <h2>5. Writing the electron configuration</h2>
+    <p>Write each subshell in filling order, with its number of electrons as a superscript. Oxygen (8 electrons) is ${C(null,[['1s',2],['2s',2],['2p',4]])}. The superscripts must add up to the number of electrons.</p>
+    <h3>Noble-gas core shortcut</h3>
+    <p>For larger atoms, replace the inner electrons with the symbol of the noble gas before the element, in brackets. Iron (26 electrons):</p>
+    <p style="margin-left:14px">${C(null,[['1s',2],['2s',2],['2p',6],['3s',2],['3p',6],['4s',2],['3d',6]])} &nbsp;is written&nbsp; ${C('Ar',[['4s',2],['3d',6]])}</p>
+    <p>[Ar] stands for the 18 electrons of argon, ${C(null,[['1s',2],['2s',2],['2p',6],['3s',2],['3p',6]])}. Don't repeat a subshell that is already inside the core. In the tool you can type <code>[Ar] 4s2 3d6</code>; the numbers display as superscripts. The orbital diagrams show the core as a dashed [Ar] or [Kr] box, and you fill in only the orbitals beyond it.</p>
+    <h3>Configurations of ions</h3>
+    <ul>
+      <li><b>Anions:</b> add the extra electrons in the usual filling order. O<sup>2−</sup> (10 electrons) is ${C(null,[['1s',2],['2s',2],['2p',6]])}, the same as neon.</li>
+      <li><b>Cations:</b> write the neutral atom first, then remove electrons from the shell with the <b>highest n</b> first (p before s within that shell). Na<sup>+</sup> loses its 3s electron: ${C(null,[['1s',2],['2s',2],['2p',6]])}.</li>
+      <li><b>Transition-metal cations lose their s electrons before any d electrons</b>, even though s filled first. Fe is ${C('Ar',[['4s',2],['3d',6]])}, so Fe<sup>2+</sup> is ${C('Ar',[['3d',6]])}, <b>not</b> ${C('Ar',[['4s',2],['3d',4]])}.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>6. Diamagnetic or paramagnetic?</h2>
+    <p>Count the boxes with a single arrow. Those are <b>unpaired electrons</b>.</p>
+    <ul>
+      <li><b>Paramagnetic:</b> at least one unpaired electron. The species is pulled into a magnetic field.</li>
+      <li><b>Diamagnetic:</b> every electron is paired. The species is weakly pushed out of a magnetic field.</li>
+    </ul>
+    <div class="tip">You need the orbital diagram to decide. An even number of electrons does <b>not</b> mean all are paired: oxygen has 8 electrons and 2 unpaired (see the first example below).</div>
+  </div>
+
+  <div class="card">
+    <h2>7. The process I want you to use</h2>
+    <ol>
+      <li>Read the nuclide symbol. Write down what you are given: A, Z, N, symbol, charge.</li>
+      <li>Find Z (from the symbol on the periodic table, or from Z = A − N), then the missing values with A = Z + N.</li>
+      <li>Count electrons: electrons = Z − charge.</li>
+      <li>Write the configuration for the neutral atom using the filling order. For an anion, add electrons; for a cation, remove them from the highest n first (p before s in that shell; s before d for transition metals).</li>
+      <li>Check that the superscripts add up to your electron count.</li>
+      <li>Pick the subshells you need and draw their boxes: 1 for s, 3 for p, 5 for d.</li>
+      <li>Fill each subshell: one arrow in each box first, all the same spin, then pair with opposite spins.</li>
+      <li>Count the single arrows. One or more means paramagnetic; none means diamagnetic.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>8. Worked examples</h2>
+    <div class="wx">
+      <h3><span class="bignuc">${nuclideHTML(ox,{A:18,Z:8},true)}</span> Oxygen-18 atom</h3>
+      <ol>
+        <li><b>Nucleus.</b> Given A = 18 and the symbol O. The periodic table gives Z = 8, so N = 18 − 8 = <b>10</b>.</li>
+        <li><b>Electrons.</b> Neutral atom: 8 electrons.</li>
+        <li><b>Configuration.</b> ${C(null,[['1s',2],['2s',2],['2p',4]])} (2 + 2 + 4 = 8 ✓).</li>
+        <li><b>Orbital diagram.</b> Four electrons in three 2p orbitals: one in each, then the fourth pairs up.
+          ${D(ox)}</li>
+        <li><b>Magnetism.</b> 2 unpaired electrons, so O is <b>paramagnetic</b>, even with an even number of electrons.</li>
+      </ol>
+    </div>
+    <div class="wx">
+      <h3><span class="bignuc">${nuclideHTML(fe,{A:56,Z:26},true)}</span> Iron-56, the iron(II) ion</h3>
+      <ol>
+        <li><b>Nucleus.</b> Fe has Z = 26, so N = 56 − 26 = <b>30</b>.</li>
+        <li><b>Electrons.</b> 26 − 2 = <b>24</b>.</li>
+        <li><b>Configuration.</b> Neutral Fe is ${C('Ar',[['4s',2],['3d',6]])}. Remove two electrons from the highest shell, 4s: ${C('Ar',[['3d',6]])} (18 + 6 = 24 ✓).</li>
+        <li><b>Orbital diagram.</b> The 4s box is empty. Six electrons in five 3d boxes: one in each, then the sixth pairs in the first box.
+          ${D(fe)}</li>
+        <li><b>Magnetism.</b> 4 unpaired electrons: <b>paramagnetic</b>.</li>
+      </ol>
+    </div>
+    <div class="wx">
+      <h3><span class="bignuc">${nuclideHTML(s2,{A:34,Z:16,v:'AN'},false)}</span> with 18 neutrons: an unknown element X</h3>
+      <ol>
+        <li><b>Nucleus.</b> Z = A − N = 34 − 18 = <b>16</b>. Element 16 is sulfur, so X is <b>S</b> and this is S<sup>2−</sup>, sulfur-34.</li>
+        <li><b>Electrons.</b> 16 + 2 = <b>18</b>.</li>
+        <li><b>Configuration.</b> ${C(null,[['1s',2],['2s',2],['2p',6],['3s',2],['3p',6]])}, the same as argon.</li>
+        <li><b>Orbital diagram.</b> Every box is full.
+          ${D(s2)}</li>
+        <li><b>Magnetism.</b> 0 unpaired electrons: <b>diamagnetic</b>.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>9. Common mistakes</h2>
+    <ul>
+      <li>Using the atomic mass from the periodic table (35.45) as the mass number. A is a whole number.</li>
+      <li>Adding when you should subtract: N = A − Z, not A + Z.</li>
+      <li>Getting the charge backwards: a positive ion has <b>fewer</b> electrons than protons.</li>
+      <li>Filling 3d before 4s in a neutral atom.</li>
+      <li>Removing 3d electrons before 4s from a transition-metal cation: Fe<sup>2+</sup> is [Ar] 3<i>d</i><sup>6</sup>.</li>
+      <li>Putting too many electrons in a subshell, such as 2<i>p</i><sup>7</sup>. The limits are s 2, p 6, d 10.</li>
+      <li>Repeating a subshell that is already in the core, such as [Ar] 3<i>p</i><sup>6</sup> 4<i>s</i><sup>2</sup>.</li>
+      <li>Pairing electrons while another box in the same subshell is still empty (Hund's rule).</li>
+      <li>Drawing two arrows pointing the same way in one box (Pauli principle).</li>
+      <li>Deciding diamagnetic or paramagnetic from whether the electron count is even, instead of from the diagram.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>10. Using the rest of this tool</h2>
+    <ul>
+      <li><a class="go" data-goto="coach">Coaching</a>: one species at a time. The five steps unlock in order; press <b>Check</b> at each step and the tool tells you which rule was broken. After three wrong tries a <b>Show me</b> button appears. Choose neutral atoms, main-group ions or transition-metal ions with the buttons at the top, or press <b>Random species</b>.</li>
+      <li><a class="go" data-goto="test">Testing</a>: enter your name, choose how many species, and work through them with no feedback. At the end you get a score (one point each for the nucleus, electrons, configuration, orbital diagram and magnetism) and a summary you can print or save as a PDF for Blackboard.</li>
+      <li><b>Periodic table</b> (top right): atomic numbers and symbols for periods 1–5.</li>
+    </ul>
+    <p class="hintline">What's covered: hydrogen through xenon, with no f orbitals. Elements with irregular configurations (Cr, Cu, Nb, Mo, Ru, Rh, Pd, Ag) are left out, and so is Tc, which has no natural isotopes.</p>
+  </div>
+  </div>`;
+  app.querySelectorAll('[data-goto]').forEach(a=>a.onclick=()=>setMode(a.dataset.goto));
+}
+
 // ================= TESTING =================
 function newTestSetup(){ st.test={phase:'setup',name:'',count:10,groups:{atom:true,main:true,tm:true}}; }
 function startTest(){
@@ -693,7 +956,12 @@ function renderTest(){
   $('#tagain').onclick=()=>{ const n=t.name; newTestSetup(); st.test.name=n; render(); };
 }
 
-function render(){ $('#tabCoach').classList.toggle('active',st.mode==='coach'); $('#tabTest').classList.toggle('active',st.mode==='test'); if(st.mode==='coach') renderCoach(); else renderTest(); }
+function render(){
+  $('#tabOverview').classList.toggle('active',st.mode==='overview');
+  $('#tabCoach').classList.toggle('active',st.mode==='coach');
+  $('#tabTest').classList.toggle('active',st.mode==='test');
+  if(st.mode==='overview') renderOverview(); else if(st.mode==='coach') renderCoach(); else renderTest();
+}
 render();
 </script>
 </body>
