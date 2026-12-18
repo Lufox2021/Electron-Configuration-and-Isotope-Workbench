@@ -8,7 +8,7 @@ A practice tool for general chemistry students. Given a specific isotope of an a
 4. Choose the needed sublevels and fill in an orbital box diagram using the Aufbau principle, Hund's rule and the Pauli principle.
 5. Decide whether the species is diamagnetic or paramagnetic, and count unpaired electrons.
 
-An **Overview** tab explains the ideas behind each step (Z, N and A; nuclide symbols and isotopes; counting electrons; shells, subshells and orbitals; the Aufbau principle, Pauli principle and Hund's rule; noble-gas cores; ions; magnetism), lays out the process to use, works three examples (¹⁸O, ⁵⁶Fe²⁺, and ³⁴X²⁻ with the symbol hidden), and lists common mistakes. The tool still opens on Coaching; a link ending in `#overview` opens the Overview directly.
+An **Overview** tab explains the ideas behind each step (Z, N and A; nuclide symbols and isotopes; counting electrons; shells, subshells and orbitals; the four quantum numbers; the Aufbau principle, Pauli principle and Hund's rule and why they hold; a step-through demo that fills H to Ne, then Fe and Fe²⁺, one electron at a time; noble-gas cores; ions; where magnetism comes from, including paramagnetism, diamagnetism and ferromagnetism), lays out the process to use, works three examples (¹⁸O, ⁵⁶Fe²⁺, and ³⁴X²⁻ with the symbol hidden), and lists common mistakes. The tool still opens on Coaching; a link ending in `#overview` opens the Overview directly.
 
 **Coaching** mode checks each step and explains which rule was broken. **Testing** mode gives no feedback until the end, then shows a score and a summary that can be printed or saved as a PDF for Blackboard.
 

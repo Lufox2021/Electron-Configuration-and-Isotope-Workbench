@@ -130,6 +130,18 @@
   .ov a.go{color:var(--accent);font-weight:600;cursor:pointer;text-decoration:underline}
   .ov .order{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center}
   .ov .order svg{max-width:300px;width:100%;height:auto}
+  .ov .filldemo{border:1px solid var(--line);border-radius:10px;background:#fbfcfe;padding:12px 14px;margin:8px 0}
+  .ov .fd-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+  .ov .fd-jump{display:flex;gap:6px;flex-wrap:wrap}
+  .ov .fd-title{font-weight:600;font-size:1.05rem;margin:10px 0 2px}
+  .ov .filldemo .diagram{padding:6px 0;min-height:0}
+  .ov .fd-cfg{margin:4px 0}
+  .ov .fd-note{margin:8px 0;min-height:3em}
+  .ov .rule{display:inline-block;font-size:.8rem;font-weight:600;border-radius:999px;padding:2px 9px;margin-right:6px;color:#fff;vertical-align:1px}
+  .ov .rule.aufbau{background:#1f6fb2} .ov .rule.pauli{background:#b35c00} .ov .rule.hund{background:#1e7b3a} .ov .rule.ion{background:#6b3fa0}
+  .ov .fd-nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .ov .box.fd-new{outline:3px solid #f0b400;outline-offset:-4px;z-index:1}
+  .ov .box.fd-gone{outline:3px dashed #6b3fa0;outline-offset:-4px;z-index:1}
   .print-only{display:none}
   @media print{
     header,.bar,.no-print,#ptable{display:none !important}
@@ -650,6 +662,82 @@ function fillOrderSVG(){
     <g font-family="Georgia,'Times New Roman',serif" font-size="21" text-anchor="middle" fill="#1f2933" stroke="#fff" stroke-width="6" paint-order="stroke">${labels}</g>
   </svg>`;
 }
+// ---- Overview: step-through filling demo ----
+const FILL_NAMES={1:'hydrogen',2:'helium',3:'lithium',4:'beryllium',5:'boron',6:'carbon',7:'nitrogen',8:'oxygen',9:'fluorine',10:'neon'};
+let fillIdx=0, fillSteps=null;
+function cloneDiag(d){ const o={}; for(const k in d) o[k]=d[k].map(b=>b.slice()); return o; }
+function addElectron(d,sub){ const k=nBoxes(sub); let n=0; d[sub].forEach(b=>{ n+=(b[0]?1:0)+(b[1]?1:0); }); if(n<k){ d[sub][n][0]=1; return n; } d[sub][n-k][1]=-1; return n-k; }
+function diagCount(d,sub){ let n=0; (d[sub]||[]).forEach(b=>{ n+=(b[0]?1:0)+(b[1]?1:0); }); return n; }
+function buildFillSteps(){
+  const steps=[];
+  const A=['1s','2s','2p'];
+  let d=emptyDiagram(A);
+  const notesA={
+    1:['aufbau','1<i>s</i> is the lowest-energy orbital, so the first electron goes there.'],
+    2:['pauli','The second electron can share 1<i>s</i> only with the opposite spin (<i>m</i><sub><i>s</i></sub> = −½). 1<i>s</i> is now full: two electrons, the most one orbital can hold.'],
+    3:['aufbau','1<i>s</i> is full, so the electron goes to the next-lowest orbital, 2<i>s</i>.'],
+    4:['pauli','The electron pairs in 2<i>s</i> with the opposite spin. 2<i>s</i> is now full.'],
+    5:['aufbau','The next-lowest subshell is 2<i>p</i>. It is higher than 2<i>s</i> because a 2<i>s</i> electron penetrates closer to the nucleus.'],
+    6:['hund','The three 2<i>p</i> orbitals have the same energy. The new electron takes an empty one, with the same spin, instead of pairing.'],
+    7:['hund','One electron in each 2<i>p</i> orbital, all parallel. The subshell is half full, with 3 unpaired electrons.'],
+    8:['pauli','No empty 2<i>p</i> orbital is left, so the electron pairs, with the opposite spin. 2 unpaired electrons remain.'],
+    9:['pauli','Another electron pairs in 2<i>p</i>. 1 unpaired electron remains.'],
+    10:['pauli','2<i>p</i> is full and every electron is paired. Neon is diamagnetic, and its configuration is the [Ne] core for the next row.']
+  };
+  for(let e=1;e<=10;e++){
+    const sub=e<=2?'1s':(e<=4?'2s':'2p');
+    const i=addElectron(d,sub);
+    const n=notesA[e];
+    steps.push({title:`${e} electron${e>1?'s':''}: ${FILL_NAMES[e]} (${ELEMENTS[e][0]})`,core:null,subs:A,diag:cloneDiag(d),hl:{sub,i,kind:'add'},rule:n[0],note:n[1]});
+  }
+  const B=['4s','3d'];
+  d=emptyDiagram(B);
+  const notesB={
+    19:['aufbau','Electrons 1–18 fill the [Ar] core. For electron 19, 4<i>s</i> is lower in energy than 3<i>d</i> (<i>n</i> + <i>l</i> = 4 vs. 5), so it goes into 4<i>s</i>.'],
+    20:['pauli','Electron 20 pairs in 4<i>s</i> with the opposite spin. 4<i>s</i> is full.'],
+    21:['aufbau','The next-lowest subshell is 3<i>d</i>.'],
+    22:['hund','The five 3<i>d</i> orbitals have the same energy, so the electron takes an empty one with the same spin.'],
+    23:['hund','Still spreading out: one electron per 3<i>d</i> orbital, all parallel.'],
+    24:['hund','Four 3<i>d</i> orbitals now hold one electron each.'],
+    25:['hund','3<i>d</i> is half full: 5 unpaired electrons, all parallel.'],
+    26:['pauli','No empty 3<i>d</i> orbital is left, so electron 26 pairs, with the opposite spin. Iron is [Ar] 4<i>s</i><sup>2</sup> 3<i>d</i><sup>6</sup>, with 4 unpaired electrons.']
+  };
+  for(let e=19;e<=26;e++){
+    const sub=e<=20?'4s':'3d';
+    const i=addElectron(d,sub);
+    const n=notesB[e];
+    steps.push({title:`Building iron: electron ${e} of 26`,core:'Ar',subs:B,diag:cloneDiag(d),hl:{sub,i,kind:'add'},rule:n[0],note:n[1]});
+  }
+  d['4s'][0][1]=0;
+  steps.push({title:'Making Fe<sup>2+</sup>: remove electron 1 of 2',core:'Ar',subs:B,diag:cloneDiag(d),hl:{sub:'4s',i:0,kind:'remove'},rule:'ion',note:'Now that 3<i>d</i> is occupied, 4<i>s</i> is the outermost (<i>n</i> = 4) and highest-energy subshell. The first electron removed comes from 4<i>s</i>, not 3<i>d</i>.'});
+  d['4s'][0][0]=0;
+  steps.push({title:'Making Fe<sup>2+</sup>: remove electron 2 of 2',core:'Ar',subs:B,diag:cloneDiag(d),hl:{sub:'4s',i:0,kind:'remove'},rule:'ion',note:'Fe<sup>2+</sup> is [Ar] 3<i>d</i><sup>6</sup>. The 3<i>d</i> electrons were not touched, so it still has 4 unpaired electrons and is paramagnetic.'});
+  return steps;
+}
+const RULE_LABEL={aufbau:'Aufbau principle',pauli:'Pauli principle',hund:'Hund’s rule',ion:'Forming an ion'};
+function renderFillDemo(){
+  const el=document.getElementById('fillDemo'); if(!el) return;
+  if(!fillSteps) fillSteps=buildFillSteps();
+  const N=fillSteps.length, stp=fillSteps[fillIdx];
+  const items=stp.subs.filter(s=>diagCount(stp.diag,s)>0).map(s=>({sub:s,n:diagCount(stp.diag,s)}));
+  const u=diagramUnpaired(stp.diag);
+  const sec=fillIdx<10?'a':(fillIdx<18?'b':'c');
+  el.innerHTML=`<div class="fd-top">
+      <div class="fd-jump"><button class="chip ${sec==='a'?'active':''}" data-fj="0">H → Ne</button><button class="chip ${sec==='b'?'active':''}" data-fj="10">Iron</button><button class="chip ${sec==='c'?'active':''}" data-fj="18">Fe<sup>2+</sup></button></div>
+      <div class="hintline">Step ${fillIdx+1} of ${N}</div>
+    </div>
+    <div class="fd-title">${stp.title}</div>
+    ${diagramHTML(stp.diag,stp.subs,{core:stp.core})}
+    <div class="fd-cfg">Configuration: <span class="cfg">${items.length||stp.core?configHTML(stp.core,items):'—'}</span> &nbsp;·&nbsp; Unpaired electrons: <b>${u}</b> (${u?'paramagnetic':'diamagnetic'})</div>
+    <div class="fd-note"><span class="rule ${stp.rule}">${RULE_LABEL[stp.rule]}</span> ${stp.note}</div>
+    <div class="fd-nav"><button class="btn" id="fdBack" ${fillIdx===0?'disabled':''}>← Back</button><button class="btn primary" id="fdNext" ${fillIdx===N-1?'disabled':''}>Next →</button><button class="btn small" id="fdReset">Start over</button></div>`;
+  const box=el.querySelector(`.box[data-sub="${stp.hl.sub}"][data-i="${stp.hl.i}"]`);
+  if(box) box.classList.add(stp.hl.kind==='add'?'fd-new':'fd-gone');
+  el.querySelector('#fdBack').onclick=()=>{ if(fillIdx>0){ fillIdx--; renderFillDemo(); } };
+  el.querySelector('#fdNext').onclick=()=>{ if(fillIdx<N-1){ fillIdx++; renderFillDemo(); } };
+  el.querySelector('#fdReset').onclick=()=>{ fillIdx=0; renderFillDemo(); };
+  el.querySelectorAll('[data-fj]').forEach(b=>b.onclick=()=>{ fillIdx=+b.dataset.fj; renderFillDemo(); });
+}
 function renderOverview(){
   const cl=mk('Cl',-1,'main');
   const ox=mk('O',0,'atom'), fe=mk('Fe',2,'tm'), s2=mk('S',-2,'main');
@@ -726,20 +814,50 @@ function renderOverview(){
   </div>
 
   <div class="card">
-    <h2>4. The three rules for placing electrons</h2>
-    <h3>Aufbau principle: fill the lowest-energy subshell first</h3>
+    <h2>4. How electrons fill an atom: the three rules</h2>
+    <p class="lead">An atom's electrons settle into the arrangement with the <b>lowest total energy</b>, called the <b>ground state</b>. Three rules find that arrangement. <b>Aufbau</b> decides which subshell an electron goes into, <b>Pauli</b> decides how many electrons fit in one orbital, and <b>Hund</b> decides how electrons spread out over orbitals of equal energy.</p>
+
+    <h3>Every electron has an address: the four quantum numbers</h3>
+    <p>Quantum mechanics describes each electron in an atom with four quantum numbers. Each one matches something you draw in an orbital diagram.</p>
+    <div class="scrollx"><table class="ref">
+      <tr><th>Quantum number</th><th>Allowed values</th><th>What it tells you</th><th>In the diagram</th></tr>
+      <tr><td><i>n</i> (principal)</td><td>1, 2, 3, …</td><td>Shell: size and main energy level</td><td>The number in 1<i>s</i>, 2<i>p</i>, 3<i>d</i></td></tr>
+      <tr><td><i>l</i> (angular momentum)</td><td>0 to <i>n</i> − 1</td><td>Subshell shape: <i>l</i> = 0 is <i>s</i>, 1 is <i>p</i>, 2 is <i>d</i></td><td>The letter</td></tr>
+      <tr><td><i>m</i><sub><i>l</i></sub> (magnetic)</td><td>−<i>l</i> to +<i>l</i></td><td>Which orbital in the subshell. There are 2<i>l</i> + 1 of them.</td><td>Which box (1 for <i>s</i>, 3 for <i>p</i>, 5 for <i>d</i>)</td></tr>
+      <tr><td><i>m</i><sub><i>s</i></sub> (spin)</td><td>+½ or −½</td><td>Direction of the electron's spin</td><td>The arrow: ↑ or ↓</td></tr>
+    </table></div>
+    <p>For example, the 2<i>p</i> subshell has <i>n</i> = 2 and <i>l</i> = 1, so <i>m</i><sub><i>l</i></sub> can be −1, 0 or +1: three boxes.</p>
+
+    <h3>Aufbau principle: each electron goes into the lowest-energy open orbital</h3>
+    <p><i>Aufbau</i> is German for "building up." Imagine adding electrons to the nucleus one at a time. Each new electron takes the lowest-energy orbital that still has room.</p>
     <div class="order">
       ${fillOrderSVG()}
       <div style="flex:1 1 260px">
         <p>Follow the arrows from the top. The filling order is</p>
         <p class="cfg">1<i>s</i> → 2<i>s</i> → 2<i>p</i> → 3<i>s</i> → 3<i>p</i> → 4<i>s</i> → 3<i>d</i> → 4<i>p</i> → 5<i>s</i> → 4<i>d</i> → 5<i>p</i></p>
-        <p>Notice that <b>4s fills before 3d</b>, and 5s before 4d. The periodic table shows the same order: read across each row, and the s block, d block and p block tell you which subshell is filling.</p>
+        <p>The periodic table shows the same order. Read across each row, and the <i>s</i>, <i>d</i> and <i>p</i> blocks tell you which subshell is filling.</p>
       </div>
     </div>
-    <h3>Pauli principle: two electrons in one orbital must have opposite spins</h3>
-    <p>Draw them as one up arrow and one down arrow (↑↓). An orbital can never hold two arrows pointing the same way, or more than two electrons. That is why an s subshell holds 2 electrons, p holds 6 and d holds 10.</p>
+    <p><b>Why 2<i>p</i> is higher than 2<i>s</i>.</b> In hydrogen, with one electron, all orbitals in a shell have the same energy. With more electrons, the inner electrons <b>shield</b> the outer ones from part of the nuclear charge. An <i>s</i> electron spends some of its time very close to the nucleus, inside the inner electrons. It <b>penetrates</b> the shielding and feels more of the nucleus, so its energy is lower. A <i>p</i> electron penetrates less, and a <i>d</i> electron less still. So within a shell, energy goes <i>s</i> &lt; <i>p</i> &lt; <i>d</i>.</p>
+    <p><b>Why 4<i>s</i> fills before 3<i>d</i>.</b> By the fourth row the gap is large enough that 4<i>s</i>, which penetrates strongly, falls just below 3<i>d</i>. A quick check: the subshell with the lower value of <i>n</i> + <i>l</i> fills first (4<i>s</i>: 4 + 0 = 4; 3<i>d</i>: 3 + 2 = 5).</p>
+    <div class="tip">Once 3<i>d</i> holds electrons, it drops <b>below</b> 4<i>s</i>. The 4<i>s</i> electrons are then the outermost and highest in energy, which is why transition metals <b>lose their 4<i>s</i> electrons first</b> when they form cations (Section 5).</div>
+
+    <h3>Pauli exclusion principle: no two electrons in an atom share all four quantum numbers</h3>
+    <p>Two electrons in the same orbital already share <i>n</i>, <i>l</i> and <i>m</i><sub><i>l</i></sub>, so they must differ in spin: one +½ (↑) and one −½ (↓). Spin has only two values, so <b>an orbital holds at most two electrons, with opposite spins (↑↓)</b>. That fixes the size of every subshell:</p>
+    <ul>
+      <li><i>s</i>: 1 orbital × 2 = <b>2</b> electrons</li>
+      <li><i>p</i>: 3 orbitals × 2 = <b>6</b> electrons</li>
+      <li><i>d</i>: 5 orbitals × 2 = <b>10</b> electrons</li>
+    </ul>
+    <p>Two arrows pointing the same way in one box, or a third arrow, breaks the Pauli principle.</p>
+
     <h3>Hund's rule: spread out before you pair up</h3>
-    <p>Within a subshell, put <b>one electron in each orbital first</b>, all with the same spin. Only then start pairing. Here are four ways to put three electrons into 2p, as in nitrogen:</p>
+    <p>The orbitals in a subshell, such as the three 2<i>p</i> orbitals, all have the same energy. When electrons enter such a subshell, <b>each orbital gets one electron before any orbital gets two, and the single electrons all have the same spin</b>. There are two reasons:</p>
+    <ul>
+      <li><b>Less repulsion.</b> Electrons in different orbitals are farther apart than two electrons squeezed into one orbital.</li>
+      <li><b>Parallel spins are a little more stable.</b> Electrons with the same spin tend to keep away from each other (a result of the Pauli principle). This lowers their repulsion further, an effect called <b>exchange energy</b>.</li>
+    </ul>
+    <p>Here are four ways to put three electrons into 2<i>p</i>, as in nitrogen:</p>
     <div class="figrow">
       ${fig([[1,0],[1,0],[1,0]],true,'One electron in each orbital, all the same spin.')}
       ${fig([[1,-1],[1,0],[0,0]],false,'Hund’s rule: paired while an orbital is still empty.')}
@@ -747,6 +865,10 @@ function renderOverview(){
       ${fig([[1,0],[-1,0],[1,0]],false,'Hund’s rule: unpaired electrons should all point the same way.')}
     </div>
     <p class="hintline">All spin up or all spin down are both fine. The tool accepts either.</p>
+
+    <h3>Putting it together: watch an atom fill</h3>
+    <p>Press <b>Next</b> to add one electron at a time. Each step names the rule that decides where the electron goes. The new electron is outlined. The last steps build iron and then remove two electrons to make Fe<sup>2+</sup>.</p>
+    <div id="fillDemo" class="filldemo"></div>
   </div>
 
   <div class="card">
@@ -765,13 +887,40 @@ function renderOverview(){
   </div>
 
   <div class="card">
-    <h2>6. Diamagnetic or paramagnetic?</h2>
-    <p>Count the boxes with a single arrow. Those are <b>unpaired electrons</b>.</p>
+    <h2>6. Where magnetism comes from</h2>
+    <p class="lead">An atom or ion is magnetic only if it has <b>unpaired electrons</b>. To decide, draw the orbital diagram and count the boxes with a single arrow.</p>
+
+    <h3>Each electron is a tiny magnet</h3>
+    <p>A moving electric charge makes a magnetic field. Every electron has spin, and because of its spin it behaves like a tiny bar magnet. Its north–south direction follows the spin: ↑ or ↓.</p>
     <ul>
-      <li><b>Paramagnetic:</b> at least one unpaired electron. The species is pulled into a magnetic field.</li>
-      <li><b>Diamagnetic:</b> every electron is paired. The species is weakly pushed out of a magnetic field.</li>
+      <li><b>Paired electrons cancel.</b> In a box with ↑↓, the two tiny magnets point in opposite directions, so their fields cancel. Full subshells and the noble-gas core give no net magnet.</li>
+      <li><b>Unpaired electrons don't cancel.</b> Each single arrow leaves a net magnet. Hund's rule makes the unpaired spins parallel, so they add together. More unpaired electrons means a stronger effect.</li>
     </ul>
-    <div class="tip">You need the orbital diagram to decide. An even number of electrons does <b>not</b> mean all are paired: oxygen has 8 electrons and 2 unpaired (see the first example below).</div>
+
+    <h3>Paramagnetic: pulled into a magnetic field</h3>
+    <p>A species with <b>at least one unpaired electron</b> is <b>paramagnetic</b>. With no outside field, the tiny magnets of the atoms point every which way, so the sample isn't a magnet. In a magnetic field they partly line up with it, and the sample is <b>pulled in</b>. Take the field away and heat jostles them back to random directions.</p>
+
+    <h3>Diamagnetic: weakly pushed out</h3>
+    <p>A species whose electrons are <b>all paired</b> is <b>diamagnetic</b>. A magnetic field slightly changes the motion of every electron, and that change creates a weak magnet pointing <i>against</i> the field, so the sample is <b>weakly pushed out</b>. All matter has this effect, but it is much weaker than paramagnetism. You only notice it when there are no unpaired electrons.</p>
+
+    <div class="scrollx"><table class="ref">
+      <tr><th>Species</th><th>Configuration</th><th>Unpaired electrons</th><th>Behavior</th></tr>
+      <tr><td>He</td><td>${C(null,[['1s',2]])}</td><td>0</td><td>Diamagnetic</td></tr>
+      <tr><td>N</td><td>${C('He',[['2s',2],['2p',3]])}</td><td>3</td><td>Paramagnetic</td></tr>
+      <tr><td>O</td><td>${C('He',[['2s',2],['2p',4]])}</td><td>2</td><td>Paramagnetic</td></tr>
+      <tr><td>Ne</td><td>${C('He',[['2s',2],['2p',6]])}</td><td>0</td><td>Diamagnetic</td></tr>
+      <tr><td>Fe<sup>2+</sup></td><td>${C('Ar',[['3d',6]])}</td><td>4</td><td>Paramagnetic</td></tr>
+      <tr><td>Zn<sup>2+</sup></td><td>${C('Ar',[['3d',10]])}</td><td>0</td><td>Diamagnetic</td></tr>
+    </table></div>
+    <div class="tip">You need the orbital diagram to decide. An even number of electrons does <b>not</b> mean all are paired: oxygen has 8 electrons and 2 unpaired, and Fe<sup>2+</sup> has 24 electrons and 4 unpaired.</div>
+
+    <h3>How chemists see it</h3>
+    <ul>
+      <li><b>Liquid oxygen</b> poured between the poles of a strong magnet sticks there, because O<sub>2</sub> is paramagnetic. (Its two unpaired electrons come from molecular orbital theory; a Lewis structure shows them all paired.) Liquid nitrogen, which is diamagnetic, pours straight through.</li>
+      <li><b>Magnetic balance.</b> A sample is weighed with the magnetic field off and then on. A paramagnetic sample is pulled down into the field and seems to weigh more. A diamagnetic sample seems to weigh slightly less. The size of the change tells how many unpaired electrons there are.</li>
+    </ul>
+
+    <div class="tip"><b>Ferromagnetism: why iron makes a permanent magnet.</b> In iron, cobalt and nickel metal, the unpaired electrons on neighboring atoms line up <i>with each other</i>, even with no outside field. They do this in regions called <b>domains</b>. In ordinary iron the domains point in different directions and cancel. A strong field lines them up, and in a permanent magnet they stay lined up after the field is removed. Ferromagnetism needs many atoms working together in a solid. A single Fe<sup>2+</sup> ion is only paramagnetic. Heating iron above 770 °C (its <b>Curie temperature</b>) scrambles the domains, and it becomes simply paramagnetic.</div>
   </div>
 
   <div class="card">
@@ -852,6 +1001,7 @@ function renderOverview(){
   </div>
   </div>`;
   app.querySelectorAll('[data-goto]').forEach(a=>a.onclick=()=>setMode(a.dataset.goto));
+  renderFillDemo();
 }
 
 // ================= TESTING =================
